@@ -175,31 +175,32 @@ function Miniget(
   };
 
   const doDownload = (currentAttemptId = ++attemptId) => {
-    let parsed: RequestOptions = {},
-      httpLib;
+    let parsed: RequestOptions, httpLib;
     try {
       let urlObj = typeof url === 'string' ? new URL(url) : url;
-      parsed = Object.assign(
-        {},
-        {
-          host: urlObj.host,
-          hostname: urlObj.hostname,
-          path: urlObj.pathname + urlObj.search + urlObj.hash,
-          port: urlObj.port,
-          protocol: urlObj.protocol,
-        },
-      );
+      parsed = {
+        host: urlObj.host,
+        hostname: urlObj.hostname,
+        path: urlObj.pathname + urlObj.search + urlObj.hash,
+        port: urlObj.port,
+        protocol: urlObj.protocol,
+      };
       if (urlObj.username) {
         parsed.auth = `${urlObj.username}:${urlObj.password}`;
       }
-      httpLib = httpLibs[String(parsed.protocol)];
-    } catch (err) {
-      // Let the error be caught by the if statement below.
-    }
-    if (!httpLib) {
+    } catch {
       stream.emit('error', new Miniget.MinigetError(`Invalid URL: ${url}`));
       return;
     }
+    const protocol = String(parsed.protocol);
+    if (!Object.hasOwn(httpLibs, protocol)) {
+      stream.emit(
+        'error',
+        new Miniget.MinigetError(`Unsupported URL protocol: ${protocol}`),
+      );
+      return;
+    }
+    httpLib = httpLibs[protocol];
 
     Object.assign(parsed, opts);
     if (acceptRanges && downloaded > 0) {
@@ -217,17 +218,26 @@ function Miniget(
         stream.emit('error', err);
         return;
       }
-      if (!parsed || parsed.protocol) {
-        httpLib = httpLibs[String(parsed?.protocol)];
-        if (!httpLib) {
+      if (!parsed) {
+        stream.emit(
+          'error',
+          new Miniget.MinigetError(
+            'Invalid URL object from `transform` function',
+          ),
+        );
+        return;
+      }
+      if (parsed.protocol) {
+        if (!Object.hasOwn(httpLibs, parsed.protocol)) {
           stream.emit(
             'error',
             new Miniget.MinigetError(
-              'Invalid URL object from `transform` function',
+              `Unsupported URL protocol from \`transform\` function: ${parsed.protocol}`,
             ),
           );
           return;
         }
+        httpLib = httpLibs[parsed.protocol];
       }
     }
 

@@ -188,11 +188,11 @@ describe('Make a request', () => {
     });
   });
 
-  describe('with an incorrect URL', () => {
+  describe('with an unsupported URL protocol', () => {
     it('Emits error', (done) => {
       miniget('file:///path/to/file/').on('error', (err) => {
         assert.ok(err);
-        assert.equal(err.message, 'Invalid URL: file:///path/to/file/');
+        assert.equal(err.message, 'Unsupported URL protocol: file:');
         done();
       });
     });
@@ -543,7 +543,7 @@ describe('Make a request', () => {
       scope.done();
       assert.equal(body, '[  ]');
     });
-    describe('with bad URL', () => {
+    describe('with unsupported protocol', () => {
       it('Catches error', (done) => {
         let stream = miniget('http://supplies.com/boxes', {
           transform: (parsed) => {
@@ -554,7 +554,7 @@ describe('Make a request', () => {
         stream.on('error', (err) => {
           assert.equal(
             err.message,
-            'Invalid URL object from `transform` function',
+            'Unsupported URL protocol from `transform` function: file',
           );
           done();
         });
