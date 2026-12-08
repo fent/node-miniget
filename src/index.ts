@@ -206,9 +206,10 @@ function Miniget(
     if (acceptRanges && downloaded > 0) {
       let start = downloaded + rangeStart;
       let end = rangeEnd || '';
-      parsed.headers = Object.assign({}, parsed.headers, {
+      parsed.headers = {
+        ...parsed.headers,
         Range: `bytes=${start}-${end}`,
-      });
+      };
     }
 
     if (opts.transform) {
