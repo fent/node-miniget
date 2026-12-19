@@ -61,10 +61,25 @@ const requestEvents = [
 ];
 const responseEvents = ['aborted'];
 
-function Miniget(
+const defaultOptions: Miniget.DefaultOptions = {
+  maxRedirects: 10,
+  maxRetries: 2,
+  maxReconnects: 0,
+  backoff: { inc: 100, max: 10000 },
+};
+
+class MinigetErrorClass extends Error {
+  public statusCode?: number;
+  constructor(message: string, statusCode?: number) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+const Miniget = ((
   url: string | URL,
   options: Miniget.Options = {},
-): Miniget.Stream {
+): Miniget.Stream => {
   const opts: Miniget.DefaultOptions = Object.assign(
     {},
     Miniget.defaultOptions,
@@ -416,10 +431,8 @@ function Miniget(
 
   process.nextTick(doDownload);
   return stream;
-}
+}) as Miniget.MinigetFunction;
 
-// Ignore compiler-generated fallback branch from TypeScript namespace IIFE emit
-/* istanbul ignore next */
 namespace Miniget {
   export interface Options extends RequestOptions {
     maxRedirects?: number;
@@ -438,20 +451,7 @@ namespace Miniget {
     backoff: { inc: number; max: number };
   }
 
-  export const defaultOptions: DefaultOptions = {
-    maxRedirects: 10,
-    maxRetries: 2,
-    maxReconnects: 0,
-    backoff: { inc: 100, max: 10000 },
-  };
-
-  export class MinigetError extends Error {
-    public statusCode?: number;
-    constructor(message: string, statusCode?: number) {
-      super(message);
-      this.statusCode = statusCode;
-    }
-  }
+  export type MinigetError = InstanceType<typeof MinigetErrorClass>;
 
   export interface Stream extends PassThrough {
     abort: (err?: Error) => void;
@@ -476,22 +476,23 @@ namespace Miniget {
     miniget: MinigetFunction;
     Miniget: MinigetFunction;
     default: MinigetFunction;
-    MinigetError: typeof MinigetError;
+    MinigetError: typeof MinigetErrorClass;
     defaultOptions: DefaultOptions;
   }
 }
 
-const exportedMiniget = Miniget as unknown as Miniget.MinigetFunction;
-exportedMiniget.default = exportedMiniget;
-exportedMiniget.miniget = exportedMiniget;
-exportedMiniget.Miniget = exportedMiniget;
+Miniget.defaultOptions = defaultOptions;
+Miniget.MinigetError = MinigetErrorClass;
+Miniget.default = Miniget;
+Miniget.miniget = Miniget;
+Miniget.Miniget = Miniget;
 
 // Statically recognizable exports for Node.js cjs-module-lexer (ESM named import support)
-module.exports = exportedMiniget;
-module.exports.default = exportedMiniget;
-module.exports.miniget = exportedMiniget;
-module.exports.Miniget = exportedMiniget;
-module.exports.MinigetError = Miniget.MinigetError;
-module.exports.defaultOptions = Miniget.defaultOptions;
+module.exports = Miniget;
+module.exports.default = Miniget;
+module.exports.miniget = Miniget;
+module.exports.Miniget = Miniget;
+module.exports.MinigetError = MinigetErrorClass;
+module.exports.defaultOptions = defaultOptions;
 
-export = exportedMiniget;
+export = Miniget;
