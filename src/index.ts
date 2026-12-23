@@ -137,7 +137,7 @@ const Miniget = ((
     activeDecodedStream = null;
     retries = 0;
     const ms = Math.min(opts.backoff.inc, opts.backoff.max);
-    scheduleDownload(ms, true);
+    scheduleDownload(ms);
     stream.emit('reconnect', reconnects, err);
   };
 
@@ -170,7 +170,7 @@ const Miniget = ((
       const ms =
         retryOptions.retryAfter ||
         Math.min(retries * opts.backoff.inc, opts.backoff.max);
-      scheduleDownload(ms, true);
+      scheduleDownload(ms);
       stream.emit('retry', retries, retryOptions.err);
       return true;
     }
@@ -183,10 +183,9 @@ const Miniget = ((
     }
   };
 
-  const scheduleDownload = (ms: number, saveTimeout = false): void => {
+  const scheduleDownload = (ms: number): void => {
     const currentAttemptId = ++attemptId;
-    const timeout = setTimeout(() => doDownload(currentAttemptId), ms);
-    if (saveTimeout) retryTimeout = timeout;
+    retryTimeout = setTimeout(() => doDownload(currentAttemptId), ms);
   };
 
   const doDownload = (currentAttemptId = ++attemptId) => {

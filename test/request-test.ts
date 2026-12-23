@@ -430,6 +430,28 @@ describe('Make a request', () => {
           clock.tick(300 * 1000);
         });
       });
+
+      it('Cancels redirect timeout when destroyed', (done) => {
+        const scope = nock('http://mysite2.com')
+          .get('/pathos/to/resource')
+          .reply(301, '', {
+            Location: 'http://mysite2.com/newpath/to/source',
+            'Retry-After': '300',
+          });
+        const redirectScope = nock('http://mysite2.com')
+          .get('/newpath/to/source')
+          .reply(200, 'should not fetch');
+        const stream = miniget('http://mysite2.com/pathos/to/resource');
+        stream.on('error', done);
+        stream.on('redirect', () => {
+          stream.destroy();
+          clock.tick(300 * 1000);
+          scope.done();
+          assert.ok(!redirectScope.isDone());
+          nock.cleanAll();
+          done();
+        });
+      });
     });
 
     describe('without `location` header', () => {
